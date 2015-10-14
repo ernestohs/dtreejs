@@ -1,0 +1,21 @@
+{
+  "name": "dtreejs",
+  "version": "1.1.0",
+  "description": "A lightweight dynamic decision tree and rule execution engine for JavaScript",
+  "main": "src/dtree.js",
+  "directories": {
+    "example": "examples"
+  },
+  "scripts": {
+    "example": "node examples/insurance_premium.js"
+  },
+  "keywords": [
+    "rules-engine",
+    "decision-tree",
+    "dynamic-rules",
+    "insurance-rules",
+    "business-rules"
+  ],
+  "author": "Ernesto Herrera Salinas <ernestohs@gmail.com>",
+  "license": "MIT"
+}
