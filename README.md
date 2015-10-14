@@ -51,8 +51,8 @@ requirejs.config({
 });
 
 requirejs(['dtreejs'], function (dtreejs) {
-    var dtree = dtreejs.dtree;
-    var Case = dtreejs.Case;
+    var DecisionTree = dtreejs.DecisionTree;
+    var Rule = dtreejs.Rule;
     // ...
 });
 ```
@@ -65,14 +65,14 @@ A complete, runnable browser demonstration is available in the [examples/amd/](f
 
 The engine operates on two core structures:
 
-### 1. The `Case`
-A `Case` represents a single node/rule. It contains:
+### 1. The `Rule`
+A `Rule` represents a single node/rule. It contains:
 * **Predicate (`func`):** A condition that evaluates the input data.
-* **Action (`result`):** The output or operation to perform if the condition is met. Can be a static value, a function, a nested `Case`, or an array of Cases.
+* **Action (`result`):** The output or operation to perform if the condition is met. Can be a static value, a function, a nested `Rule`, or an array of Rules.
 * **Continuous Flag (`cont`):** When set to `true`, the engine continues evaluating subsequent rules using the action's output as the new input.
 
-### 2. The `dtree` Engine
-The builder class that parses a JSON/Object schema and compiles it into a nested structure of executable `Case` instances.
+### 2. The `DecisionTree` Engine
+The builder class that parses a JSON/Object schema and compiles it into a nested structure of executable `Rule` instances.
 
 ---
 
@@ -83,10 +83,11 @@ The builder class that parses a JSON/Object schema and compiles it into a nested
 In this mode, the engine stops evaluating as soon as it matches a rule. Here we define standard insurance risk categories:
 
 ```javascript
-const { dtree } = require('dtreejs');
+var dtreejs = require('dtreejs');
+var DecisionTree = dtreejs.DecisionTree;
 
 // 1. Define the Business Rules Model
-const premiumRuleModel = {
+var premiumRuleModel = {
   cases: [
     // Rule A: Underage driver with history of accidents (High Risk)
     {
@@ -143,7 +144,7 @@ const premiumRuleModel = {
 };
 
 // 2. Build the engine
-const engine = (new dtree()).build(premiumRuleModel);
+var engine = (new DecisionTree()).build(premiumRuleModel);
 
 // 3. Evaluate profiles
 console.log(engine.evaluate({ age: 19, accidents: 1, basePremium: 100 }));
@@ -160,9 +161,10 @@ console.log(engine.evaluate({ age: 35, accidents: 0, basePremium: 100 }));
 By setting `cont: true` on rules, the output of a matched rule becomes the input for the next evaluation step:
 
 ```javascript
-const { dtree } = require('dtreejs');
+var dtreejs = require('dtreejs');
+var DecisionTree = dtreejs.DecisionTree;
 
-const calculationPipeline = {
+var calculationPipeline = {
   cases: [
     // Step 1: Add a 10% premium tax (Always matches since there is no condition)
     {
@@ -187,7 +189,7 @@ const calculationPipeline = {
   ]
 };
 
-const engine = (new dtree()).build(calculationPipeline);
+var engine = (new DecisionTree()).build(calculationPipeline);
 
 // Evaluation: (120 * 1.10) -> 132. Since 132 > 100, apply credit -> 132 - 15 = 117.
 console.log(engine.evaluate(120));
@@ -200,16 +202,16 @@ You can find runnable versions of these scenarios in the [examples/](file:///hom
 
 ## API Reference
 
-### `new dtree()`
+### `new DecisionTree()`
 Instantiates a new rule compiler instance.
 
 #### `.build(model)`
 * **Parameters:** `model` (String (JSON) | Object) - The rule structure configuration.
-* **Returns:** `Case` - A root `Case` representing the compiled tree.
+* **Returns:** `Rule` - A root `Rule` representing the compiled tree.
 
 ---
 
-### `Case(predicate, action, cont)`
+### `Rule(predicate, action, continuous)`
 Class representing a compiled rule node.
 
 #### `.evaluate(inputData)`

@@ -7,13 +7,13 @@
  * Run this example using: node examples/insurance_premium.js
  */
 
-// Import the dtree library
-const { dtree, Case } = require('../src/dtree.js');
-
+// Import the library (ES5 CommonJS style)
+var dtreejs = require('../src/dtree.js');
+var DecisionTree = dtreejs.DecisionTree;
 
 // 1. Define the Business Rules Model in JSON
 // In a real ERP/CRM, this JSON would be loaded dynamically from a Database or API.
-const premiumRuleModel = {
+var premiumRuleModel = {
     cases: [
         // Rule 1: High risk drivers (e.g. under 21 with a history of accidents)
         {
@@ -71,11 +71,11 @@ const premiumRuleModel = {
 };
 
 // 2. Build the Decision Tree
-console.log("Compiling business rules using dtree...");
-const premiumEngine = (new dtree()).build(premiumRuleModel);
+console.log("Compiling business rules using DecisionTree...");
+var premiumEngine = (new DecisionTree()).build(premiumRuleModel);
 
 // 3. Test Customers profiles
-const customers = [
+var customers = [
     { name: "John (Teen, 1 accident)", age: 19, accidents: 1, basePremium: 100 },
     { name: "Sarah (Young adult, safe)", age: 24, accidents: 0, basePremium: 100 },
     { name: "David (Adult, 1 accident)", age: 40, accidents: 1, basePremium: 100 },
@@ -83,14 +83,22 @@ const customers = [
     { name: "Robert (Senior driver)", age: 72, accidents: 0, basePremium: 100 }
 ];
 
-console.log("\nEvaluating insurance premium rates:\n" + "=".repeat(50));
+// Helper for string padding in ES5
+function padEnd(str, targetLength) {
+    while (str.length < targetLength) {
+        str += ' ';
+    }
+    return str;
+}
 
-customers.forEach(customer => {
-    const evaluation = premiumEngine.evaluate(customer);
+console.log("\nEvaluating insurance premium rates:\n==================================================");
+
+customers.forEach(function(customer) {
+    var evaluation = premiumEngine.evaluate(customer);
     if (evaluation.match) {
-        console.log(`- ${customer.name.padEnd(25)} | Base: $${customer.basePremium} | Calculated: $${evaluation.result}`);
+        console.log("- " + padEnd(customer.name, 25) + " | Base: $" + customer.basePremium + " | Calculated: $" + evaluation.result);
     } else {
-        console.log(`- ${customer.name.padEnd(25)} | No matching premium rule found.`);
+        console.log("- " + padEnd(customer.name, 25) + " | No matching premium rule found.");
     }
 });
 
@@ -98,11 +106,11 @@ customers.forEach(customer => {
 // Let's chain sequential rules:
 // - Step 1: Base tax application (add 10%)
 // - Step 2: Safe driver cashback ($15 off)
-console.log("\n" + "=".repeat(50));
+console.log("\n==================================================");
 console.log("Demonstrating Continuous (Pipeline) Evaluation:");
-console.log("=".repeat(50));
+console.log("==================================================");
 
-const discountPipelineModel = {
+var discountPipelineModel = {
     cases: [
         // Case 1: Apply standard 10% premium tax (cont: true)
         {
@@ -127,11 +135,11 @@ const discountPipelineModel = {
     ]
 };
 
-const pipelineEngine = (new dtree()).build(discountPipelineModel);
+var pipelineEngine = (new DecisionTree()).build(discountPipelineModel);
 
-const initialPremium = 120;
-const pipelineResult = pipelineEngine.evaluate(initialPremium);
-console.log(`Initial Premium: $${initialPremium}`);
-console.log(`Step 1 (Tax 10%): $${initialPremium * 1.1}`);
-console.log(`Step 2 (Safe Driver rebate -$15): $${(initialPremium * 1.1) - 15}`);
-console.log(`Final Pipeline Result: $${pipelineResult.result}`);
+var initialPremium = 120;
+var pipelineResult = pipelineEngine.evaluate(initialPremium);
+console.log("Initial Premium: $" + initialPremium);
+console.log("Step 1 (Tax 10%): $" + (initialPremium * 1.1));
+console.log("Step 2 (Safe Driver rebate -$15): $" + ((initialPremium * 1.1) - 15));
+console.log("Final Pipeline Result: $" + pipelineResult.result);

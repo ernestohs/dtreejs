@@ -7,8 +7,8 @@ requirejs.config({
 
 // Require the dtreejs module using 2014 AMD conventions
 requirejs(['dtreejs'], function (dtreejs) {
-    var dtree = dtreejs.dtree;
-    var Case = dtreejs.Case;
+    var DecisionTree = dtreejs.DecisionTree;
+    var Rule = dtreejs.Rule;
 
     var outputElement = document.getElementById('output');
     function log(message) {
@@ -66,7 +66,7 @@ requirejs(['dtreejs'], function (dtreejs) {
     };
 
     // Build the engine
-    var engine = (new dtree()).build(premiumRuleModel);
+    var engine = (new DecisionTree()).build(premiumRuleModel);
 
     // Evaluate standard profiles
     var profiles = [
@@ -75,10 +75,18 @@ requirejs(['dtreejs'], function (dtreejs) {
         { name: "Emma (40, 0 accidents)", age: 40, accidents: 0, basePremium: 100 }
     ];
 
+    // Helper for string padding in ES5
+    function padEnd(str, targetLength) {
+        while (str.length < targetLength) {
+            str += ' ';
+        }
+        return str;
+    }
+
     log("\nEvaluating Insurance Rules:");
     log("---------------------------");
     profiles.forEach(function (profile) {
         var evaluation = engine.evaluate(profile);
-        log("- " + profile.name.padEnd(25) + " -> Base: $" + profile.basePremium + " | Calculated: $" + evaluation.result);
+        log("- " + padEnd(profile.name, 25) + " -> Base: $" + profile.basePremium + " | Calculated: $" + evaluation.result);
     });
 });

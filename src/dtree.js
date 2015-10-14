@@ -10,41 +10,51 @@
     } else {
         // Browser globals (root is window or self)
         var exports = factory();
-        root.Case = exports.Case;
-        root.dtree = exports.dtree;
+        root.Rule = exports.Rule;
+        root.DecisionTree = exports.DecisionTree;
+        // Aliases for backwards compatibility
+        root.Case = exports.Rule;
+        root.dtree = exports.DecisionTree;
     }
 }(typeof self !== 'undefined' ? self : this, function () {
-    var Case = function (predicate, action, cont) {
+    var Rule = function (predicate, action, continuous) {
         this.predicate = predicate;
-        this.cont = cont;
+        this.continuous = continuous;
         this.action = action;
     };
 
-    Case.prototype = (function () {
-        var doesmatch = function (value) {
+    Rule.prototype = (function () {
+        var createMatchResult = function (value) {
             return {
                 match: true,
                 result: value
-            }
+            };
         };
-        var nomatch = {
+        
+        var noMatchResult = {
             match: false
         };
 
-        var _batch = function (actions, object) {
-            var decision;
-            var result = nomatch;
+        var evaluateSequence = function (actions, object) {
+            var currentRule;
+            var result = noMatchResult;
             var length = actions.length;
 
             for (var index = 0; index < length; index++) {
-                decision = actions[index];
-                if (decision instanceof Case) {
-                    result = decision.evaluate(object);
+                currentRule = actions[index];
+                
+                if (currentRule instanceof Rule) {
+                    result = currentRule.evaluate(object);
+                    
                     if (result.match) {
                         object = result.result;
-                        if (!decision.cont) break;
+                        if (!currentRule.continuous) {
+                            break;
+                        }
                     }
-                } else throw ('Array of Case expected');
+                } else {
+                    throw new Error('Array of Rule expected');
+                }
             }
 
             return result;
@@ -52,24 +62,23 @@
 
         return {
             evaluate: function (object) {
-                var result = nomatch;
-                var match = this.predicate;
+                var result = noMatchResult;
+                var condition = this.predicate;
 
-                if (match instanceof Function) match = match(object);
+                if (typeof condition === 'function') {
+                    condition = condition(object);
+                }
 
-                if (match) switch (true) {
-                    case this.action instanceof Function:
-                        result = doesmatch(this.action(object));
-                        break;
-                    case this.action instanceof Case:
+                if (condition) {
+                    if (typeof this.action === 'function') {
+                        result = createMatchResult(this.action(object));
+                    } else if (this.action instanceof Rule) {
                         result = this.action.evaluate(object);
-                        break;
-                    case this.action instanceof Array:
-                        result = _batch(this.action, object);
-                        break;
-                    default:
-                        result = doesmatch(this.action);
-                        break;
+                    } else if (this.action instanceof Array) {
+                        result = evaluateSequence(this.action, object);
+                    } else {
+                        result = createMatchResult(this.action);
+                    }
                 }
 
                 return result;
@@ -77,47 +86,46 @@
         };
     })();
 
-    var dtree = function () { };
+    var DecisionTree = function () { };
 
-    dtree.prototype = (function () {
+    DecisionTree.prototype = (function () {
 
         var buildPredicate = function (object) {
             return new Function(object.arguments, 'return ' + object.condition);
         };
 
-        var resolve = function (action) {
-            var result;
-
-            if (action.arguments) result = new Function(action.arguments, 'return ' + action.func);
-
-            else result = new Function('x', 'return ' + action.func + '(x)');
-            return result;
+        var resolveAction = function (action) {
+            if (action.arguments) {
+                return new Function(action.arguments, 'return ' + action.func);
+            } else {
+                return new Function('x', 'return ' + action.func + '(x)');
+            }
         };
 
-        var buildCase = function (model) {
+        var buildRule = function (model) {
             var action = model.result;
+            
             if (action && action.func) {
-                action = resolve(action);
+                action = resolveAction(action);
+            } else if (action && action.cases) {
+                action = (new DecisionTree()).build(action);
             }
 
-            else if (action && action.cases) {
-                action = (new dtree).build(action);
-            }
-
-            return new Case(model.func ? buildPredicate(model.func) : true, action, model.cont);
+            var predicate = model.func ? buildPredicate(model.func) : true;
+            return new Rule(predicate, action, model.cont);
         };
 
         var buildModel = function (model) {
-            var cases = [];
-            var casesModel = model.cases;
-            var length = casesModel.length;
+            var rules = [];
+            var ruleModels = model.cases || [];
+            var length = ruleModels.length;
 
             for (var i = 0; i < length; i++) {
-                cases.push(buildCase(casesModel[i]));
-            };
+                rules.push(buildRule(ruleModels[i]));
+            }
 
-            return cases;
-        }
+            return rules;
+        };
 
         return {
             build: function (model) {
@@ -125,13 +133,16 @@
                     model = JSON.parse(model);
                 }
 
-                return new Case(true, buildModel(model));
+                return new Rule(true, buildModel(model));
             }
         };
     })();
 
     return {
-        Case: Case,
-        dtree: dtree
+        Rule: Rule,
+        DecisionTree: DecisionTree,
+        // Expose original names for backwards compatibility
+        Case: Rule,
+        dtree: DecisionTree
     };
 }));
