@@ -196,7 +196,66 @@ console.log(engine.evaluate(120));
 // => { match: true, result: 117 }
 ```
 
-You can find runnable versions of these scenarios in the [examples/](file:///home/ernestohs/r/dtreejs/examples/insurance_premium.js) directory.
+You can find runnable versions of these scenarios in the [examples/](file:///home/ernestohs/r/dtreejs/examples/) directory.
+
+---
+
+### Example 3: Composed Complex Rules (Nested & Programmatic)
+
+Because `dtreejs` relies entirely on standard JavaScript objects/JSON for its configuration, it naturally supports complex rule composition without requiring a bespoke templating language.
+
+**Strategy A: Hierarchical / Nested Rule Trees**
+A `Rule` action can be configured to contain its own `cases: [...]`. This recursively evaluates an entirely new sub-tree, which is perfect for isolating complex logic (like geographical routing) without repeating conditions.
+
+```javascript
+var internationalTaxModel = {
+  cases: [
+    {
+      func: { arguments: "order", condition: "order.country === 'US'" },
+      result: {
+        // NESTED SUB-TREE: Evaluates ONLY if the parent rule matches
+        cases: [
+          {
+            func: { arguments: "order", condition: "order.state === 'CA'" },
+            result: { arguments: "order", func: "order.amount * 0.0725" }
+          },
+          {
+            func: { arguments: "order", condition: "order.state === 'NY'" },
+            result: { arguments: "order", func: "order.amount * 0.04" }
+          }
+        ]
+      }
+    }
+  ]
+};
+```
+
+**Strategy B: Programmatic Composition in JS**
+You don't need to write monolithic JSON rule files. You can write reusable chunks of rules (e.g. global discounts) and dynamically assemble them using standard ES5 arrays before building the engine.
+
+```javascript
+// 1. Reusable global rule block
+var globalDiscounts = [
+  {
+    func: { arguments: "amount", condition: "amount > 500" },
+    result: { arguments: "amount", func: "amount * 0.9" },
+    cont: true
+  }
+];
+
+// 2. Specific regional rule
+var ukTaxRule = {
+  result: { arguments: "amount", func: "amount * 1.20" },
+  cont: true
+};
+
+// 3. Programmatically compose them!
+var ukPipelineModel = {
+  cases: [].concat(globalDiscounts, [ukTaxRule])
+};
+
+var ukEngine = (new DecisionTree()).build(ukPipelineModel);
+```
 
 ---
 
