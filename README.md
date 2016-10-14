@@ -273,11 +273,15 @@ Instantiates a new rule compiler instance.
 ### `Rule(predicate, action, continuous)`
 Class representing a compiled rule node.
 
-#### `.evaluate(inputData)`
-* **Parameters:** `inputData` (any) - The data object to be evaluated by the rule predicates.
-* **Returns:** `{ match: boolean, result: any }`
+#### `.evaluate(inputData, options)`
+* **Parameters:** 
+  * `inputData` (any) - The primary data object to be evaluated by the rule predicates.
+  * `options` (Object) - *Optional*. Configuration object.
+    * `options.trace` (Boolean): If set to `true`, the engine will return an audit trail of which rules were evaluated.
+* **Returns:** `{ match: boolean, result: any, trace?: Array }`
   * `match`: `true` if a rule condition was met and action executed.
   * `result`: The output value of the action (or input value if passed down in pipeline).
+  * `trace`: Included if `options.trace` is enabled. Contains `{ ruleId, matched }` records.
 
 ---
 

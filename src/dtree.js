@@ -17,10 +17,11 @@
         root.dtree = exports.DecisionTree;
     }
 }(typeof self !== 'undefined' ? self : this, function () {
-    var Rule = function (predicate, action, continuous) {
+    var Rule = function (predicate, action, continuous, id) {
         this.predicate = predicate;
         this.continuous = continuous;
         this.action = action;
+        this.id = id || 'Anonymous_Rule';
     };
 
     Rule.prototype = (function () {
@@ -35,7 +36,7 @@
             match: false
         };
 
-        var evaluateSequence = function (actions, object) {
+        var evaluateSequence = function (actions, object, options) {
             var currentRule;
             var result = noMatchResult;
             var length = actions.length;
@@ -44,7 +45,7 @@
                 currentRule = actions[index];
                 
                 if (currentRule instanceof Rule) {
-                    result = currentRule.evaluate(object);
+                    result = currentRule.evaluate(object, options);
                     
                     if (result.match) {
                         object = result.result;
@@ -61,7 +62,13 @@
         };
 
         return {
-            evaluate: function (object) {
+            evaluate: function (object, options) {
+                var isRootCall = false;
+                if (options && options.trace && !options._trace) {
+                    options._trace = [];
+                    isRootCall = true;
+                }
+
                 var result = noMatchResult;
                 var condition = this.predicate;
 
@@ -69,16 +76,24 @@
                     condition = condition(object);
                 }
 
+                if (options && options.trace && this.id !== 'Anonymous_Rule') {
+                    options._trace.push({ ruleId: this.id, matched: !!condition });
+                }
+
                 if (condition) {
                     if (typeof this.action === 'function') {
                         result = createMatchResult(this.action(object));
                     } else if (this.action instanceof Rule) {
-                        result = this.action.evaluate(object);
+                        result = this.action.evaluate(object, options);
                     } else if (this.action instanceof Array) {
-                        result = evaluateSequence(this.action, object);
+                        result = evaluateSequence(this.action, object, options);
                     } else {
                         result = createMatchResult(this.action);
                     }
+                }
+
+                if (isRootCall) {
+                    result.trace = options._trace;
                 }
 
                 return result;
@@ -112,7 +127,7 @@
             }
 
             var predicate = model.func ? buildPredicate(model.func) : true;
-            return new Rule(predicate, action, model.cont);
+            return new Rule(predicate, action, model.cont, model.id);
         };
 
         var buildModel = function (model) {
