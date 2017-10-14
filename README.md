@@ -273,9 +273,10 @@ Instantiates a new rule compiler instance.
 ### `Rule(predicate, action, continuous)`
 Class representing a compiled rule node.
 
-#### `.evaluate(inputData, options)`
+#### `.evaluate(inputData, context, options)`
 * **Parameters:** 
   * `inputData` (any) - The primary data object to be evaluated by the rule predicates.
+  * `context` (any) - *Optional*. A global context or environment metadata object passed alongside the primary data.
   * `options` (Object) - *Optional*. Configuration object.
     * `options.trace` (Boolean): If set to `true`, the engine will return an audit trail of which rules were evaluated.
 * **Returns:** `{ match: boolean, result: any, trace?: Array }`

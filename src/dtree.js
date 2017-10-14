@@ -36,7 +36,7 @@
             match: false
         };
 
-        var evaluateSequence = function (actions, object, options) {
+        var evaluateSequence = function (actions, object, context, options) {
             var currentRule;
             var result = noMatchResult;
             var length = actions.length;
@@ -45,7 +45,7 @@
                 currentRule = actions[index];
                 
                 if (currentRule instanceof Rule) {
-                    result = currentRule.evaluate(object, options);
+                    result = currentRule.evaluate(object, context, options);
                     
                     if (result.match) {
                         object = result.result;
@@ -62,7 +62,7 @@
         };
 
         return {
-            evaluate: function (object, options) {
+            evaluate: function (object, context, options) {
                 var isRootCall = false;
                 if (options && options.trace && !options._trace) {
                     options._trace = [];
@@ -73,7 +73,7 @@
                 var condition = this.predicate;
 
                 if (typeof condition === 'function') {
-                    condition = condition(object);
+                    condition = condition(object, context);
                 }
 
                 if (options && options.trace && this.id !== 'Anonymous_Rule') {
@@ -82,11 +82,11 @@
 
                 if (condition) {
                     if (typeof this.action === 'function') {
-                        result = createMatchResult(this.action(object));
+                        result = createMatchResult(this.action(object, context));
                     } else if (this.action instanceof Rule) {
-                        result = this.action.evaluate(object, options);
+                        result = this.action.evaluate(object, context, options);
                     } else if (this.action instanceof Array) {
-                        result = evaluateSequence(this.action, object, options);
+                        result = evaluateSequence(this.action, object, context, options);
                     } else {
                         result = createMatchResult(this.action);
                     }
