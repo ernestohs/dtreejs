@@ -66,6 +66,18 @@ var premiumRuleModel = {
                 arguments: "customer",
                 func: "customer.basePremium"
             }
+        },
+        // Rule 6: FRAUD CHECK (Has extreme priority so it executes FIRST, regardless of its position in the array)
+        {
+            priority: 9999,
+            func: {
+                arguments: "customer",
+                condition: "customer.accidents >= 3"
+            },
+            result: {
+                arguments: "customer",
+                func: "999999 // Deny coverage"
+            }
         }
     ]
 };
@@ -80,7 +92,8 @@ var customers = [
     { name: "Sarah (Young adult, safe)", age: 24, accidents: 0, basePremium: 100 },
     { name: "David (Adult, 1 accident)", age: 40, accidents: 1, basePremium: 100 },
     { name: "Emma (Adult, safe driver)", age: 40, accidents: 0, basePremium: 100 },
-    { name: "Robert (Senior driver)", age: 72, accidents: 0, basePremium: 100 }
+    { name: "Robert (Senior driver)", age: 72, accidents: 0, basePremium: 100 },
+    { name: "Victor (Fraudster)", age: 30, accidents: 4, basePremium: 100 }
 ];
 
 // Helper for string padding in ES5

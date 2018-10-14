@@ -70,6 +70,7 @@ A `Rule` represents a single node/rule. It contains:
 * **Predicate (`func`):** A condition that evaluates the input data.
 * **Action (`result`):** The output or operation to perform if the condition is met. Can be a static value, a function, a nested `Rule`, or an array of Rules.
 * **Continuous Flag (`cont`):** When set to `true`, the engine continues evaluating subsequent rules using the action's output as the new input.
+* **Priority (`priority`):** Optional integer. Rules are sorted descending by priority before compilation. High priority rules (e.g. 9999) evaluate first regardless of their array position.
 
 ### 2. The `DecisionTree` Engine
 The builder class that parses a JSON/Object schema and compiles it into a nested structure of executable `Rule` instances.

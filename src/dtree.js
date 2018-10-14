@@ -145,6 +145,13 @@
         var buildModel = function (model) {
             var rules = [];
             var ruleModels = model.cases || [];
+            
+            // Feature: Rule Salience (Priority Weighting)
+            // Sort rules by priority in descending order (highest priority executes first)
+            ruleModels.sort(function(a, b) {
+                return (b.priority || 0) - (a.priority || 0);
+            });
+            
             var length = ruleModels.length;
 
             for (var i = 0; i < length; i++) {
