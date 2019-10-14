@@ -1,0 +1,23 @@
+{
+  "name": "dtreejs",
+  "version": "1.1.0",
+  "description": "A lightweight dynamic decision tree and rule execution engine for JavaScript",
+  "main": "dist/dtree.min.js",
+  "keywords": [
+    "rules-engine",
+    "decision-tree",
+    "dynamic-rules",
+    "business-rules"
+  ],
+  "authors": [
+    "Ernesto Herrera Salinas <ernestohs@gmail.com>"
+  ],
+  "license": "MIT",
+  "ignore": [
+    "**/.*",
+    "node_modules",
+    "bower_components",
+    "test",
+    "tests"
+  ]
+}

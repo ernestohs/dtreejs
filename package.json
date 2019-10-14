@@ -7,7 +7,12 @@
     "example": "examples"
   },
   "scripts": {
-    "example": "node examples/insurance_premium.js"
+    "example": "node examples/insurance_premium.js",
+    "test": "mocha test/*.test.js",
+    "coverage": "istanbul cover _mocha -- test/*.test.js",
+    "benchmark": "node benchmark/index.js",
+    "build": "grunt",
+    "coveralls": "istanbul cover _mocha --report lcovonly -- test/*.test.js && cat ./coverage/lcov.info | coveralls"
   },
   "keywords": [
     "rules-engine",
@@ -17,5 +22,17 @@
     "business-rules"
   ],
   "author": "Ernesto Herrera Salinas <ernestohs@gmail.com>",
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "mocha": "~2.1.0",
+    "chai": "~1.10.0",
+    "istanbul": "~0.3.5",
+    "benchmark": "~1.0.0",
+    "grunt": "~0.4.5",
+    "grunt-cli": "~0.1.13",
+    "grunt-contrib-uglify": "~0.7.0",
+    "grunt-contrib-jshint": "~0.10.0",
+    "jshint": "~2.5.11",
+    "coveralls": "~2.11.2"
+  }
 }

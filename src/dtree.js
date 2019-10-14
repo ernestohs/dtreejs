@@ -109,7 +109,7 @@
             // Safe Expression Validation
             // Strictly allowlist safe characters to prevent Remote Code Execution (RCE) via `new Function`.
             // Blocks assignments (=), function calls (), and global scope access.
-            var safeRegex = /^[a-zA-Z0-9_.\s<>=!&|*+\-]+$/;
+            var safeRegex = /^[a-zA-Z0-9_.\s<>=!&|*+\-'":,]+$/;
             if (!safeRegex.test(object.condition)) {
                 throw new Error("UNSAFE PREDICATE DETECTED: Execution blocked for condition '" + object.condition + "'");
             }
@@ -117,7 +117,7 @@
         };
 
         var resolveAction = function (action) {
-            var safeRegex = /^[a-zA-Z0-9_.\s<>=!&|*+\-]+$/;
+            var safeRegex = /^[a-zA-Z0-9_.\s<>=!&|*+\-'":,]+$/;
             if (!safeRegex.test(action.func)) {
                 throw new Error("UNSAFE ACTION DETECTED: Execution blocked for action '" + action.func + "'");
             }

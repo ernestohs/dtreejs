@@ -1,5 +1,8 @@
 # dtreejs
 
+[![Build Status](https://travis-ci.org/ernestohs/dtreejs.svg?branch=master)](https://travis-ci.org/ernestohs/dtreejs)
+[![Coverage Status](https://coveralls.io/repos/ernestohs/dtreejs/badge.svg?branch=master)](https://coveralls.io/r/ernestohs/dtreejs?branch=master)
+
 > **A lightweight, dynamic decision tree and rule execution engine for JavaScript.**
 
 `dtreejs` is a minimal, configuration-driven rule engine designed to evaluate complex, conditional business logic at runtime. It translates declarative JSON rule schemas into executable JavaScript functions, enabling developers to externalize business rules from application code.
