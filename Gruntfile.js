@@ -4,12 +4,19 @@ module.exports = function(grunt) {
   grunt.initConfig({
     pkg: grunt.file.readJSON('package.json'),
     
-    jshint: {
+    eslint: {
+      target: ['src/**/*.js', 'test/**/*.js', 'benchmark/**/*.js', 'Gruntfile.js']
+    },
+    
+    babel: {
       options: {
-        jshintrc: '.jshintrc',
-        reporterOutput: ''
+        presets: ['es2015']
       },
-      all: ['src/**/*.js', 'test/**/*.js', 'benchmark/**/*.js', 'Gruntfile.js']
+      dist: {
+        files: {
+          'dist/dtree.js': 'src/dtree.js'
+        }
+      }
     },
     
     uglify: {
@@ -17,18 +24,19 @@ module.exports = function(grunt) {
         banner: '/*! <%= pkg.name %> <%= pkg.version %> | (c) <%= grunt.template.today("yyyy") %> <%= pkg.author %> | <%= pkg.license %> License */\n'
       },
       build: {
-        src: 'src/dtree.js',
+        src: 'dist/dtree.js',
         dest: 'dist/dtree.min.js'
       }
     }
   });
 
   // Load the plugins that provide the tasks.
-  grunt.loadNpmTasks('grunt-contrib-jshint');
+  grunt.loadNpmTasks('grunt-eslint');
+  grunt.loadNpmTasks('grunt-babel');
   grunt.loadNpmTasks('grunt-contrib-uglify');
 
   // Default task(s).
-  grunt.registerTask('default', ['jshint', 'uglify']);
-  grunt.registerTask('build', ['jshint', 'uglify']);
+  grunt.registerTask('default', ['eslint', 'babel', 'uglify']);
+  grunt.registerTask('build', ['eslint', 'babel', 'uglify']);
 
 };

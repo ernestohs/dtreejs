@@ -1,17 +1,17 @@
-var Benchmark = require('benchmark');
-var dtreejs = require('../src/dtree.js');
-var DecisionTree = dtreejs.DecisionTree;
+const Benchmark = require('benchmark');
+const dtreejs = require('../src/dtree.js');
+const DecisionTree = dtreejs.DecisionTree;
 
-var benchSuite = new Benchmark.Suite();
+const benchSuite = new Benchmark.Suite();
 
-var simpleModel = {
+const simpleModel = {
     cases: [
         { func: { arguments: "x", condition: "x > 10" }, result: { arguments: "x", func: "'high'" } },
         { func: { arguments: "x", condition: "x <= 10" }, result: { arguments: "x", func: "'low'" } }
     ]
 };
 
-var engine = new DecisionTree().build(simpleModel);
+const engine = new DecisionTree().build(simpleModel);
 
 benchSuite.add('DecisionTree#build', function() {
     new DecisionTree().build(simpleModel);

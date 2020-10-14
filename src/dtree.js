@@ -1,48 +1,66 @@
 (function (root, factory) {
     if (typeof define === 'function' && define.amd) {
-        // AMD. Register as an anonymous module.
         define([], factory);
     } else if (typeof module === 'object' && module.exports) {
-        // Node. Does not work with strict CommonJS, but
-        // only CommonJS-like environments that support module.exports,
-        // like Node.
         module.exports = factory();
     } else {
-        // Browser globals (root is window or self)
-        var exports = factory();
+        const exports = factory();
         root.Rule = exports.Rule;
         root.DecisionTree = exports.DecisionTree;
-        // Aliases for backwards compatibility
         root.Case = exports.Rule;
         root.dtree = exports.DecisionTree;
     }
 }(typeof self !== 'undefined' ? self : this, function () {
-    var Rule = function (predicate, action, continuous, id) {
-        this.predicate = predicate;
-        this.continuous = continuous;
-        this.action = action;
-        this.id = id || 'Anonymous_Rule';
-    };
+    class Rule {
+        constructor(predicate, action, continuous, id = 'Anonymous_Rule') {
+            this.predicate = predicate;
+            this.continuous = continuous;
+            this.action = action;
+            this.id = id;
+        }
 
-    Rule.prototype = (function () {
-        var createMatchResult = function (value) {
-            return {
-                match: true,
-                result: value
-            };
-        };
-        
-        var noMatchResult = {
-            match: false
-        };
+        evaluate(object, context, options) {
+            let isRootCall = false;
+            if (options && options.trace && !options._trace) {
+                options._trace = [];
+                isRootCall = true;
+            }
 
-        var evaluateSequence = function (actions, object, context, options) {
-            var currentRule;
-            var result = noMatchResult;
-            var length = actions.length;
+            let result = { match: false };
+            let condition = this.predicate;
 
-            for (var index = 0; index < length; index++) {
-                currentRule = actions[index];
+            if (typeof condition === 'function') {
+                condition = condition(object, context);
+            }
+
+            if (options && options.trace && this.id !== 'Anonymous_Rule') {
+                options._trace.push({ ruleId: this.id, matched: !!condition });
+            }
+
+            if (condition) {
+                if (typeof this.action === 'function') {
+                    result = { match: true, result: this.action(object, context) };
+                } else if (this.action instanceof Rule) {
+                    result = this.action.evaluate(object, context, options);
+                } else if (this.action instanceof Array) {
+                    result = Rule.evaluateSequence(this.action, object, context, options);
+                } else {
+                    result = { match: true, result: this.action };
+                }
+            }
+
+            if (isRootCall) {
+                result.trace = options._trace;
+            }
+
+            return result;
+        }
+
+        static evaluateSequence(actions, object, context, options) {
+            let result = { match: false };
+
+            for (let i = 0; i < actions.length; i++) {
+                const currentRule = actions[i];
                 
                 if (currentRule instanceof Rule) {
                     result = currentRule.evaluate(object, context, options);
@@ -59,123 +77,70 @@
             }
 
             return result;
-        };
+        }
+    }
 
-        return {
-            evaluate: function (object, context, options) {
-                var isRootCall = false;
-                if (options && options.trace && !options._trace) {
-                    options._trace = [];
-                    isRootCall = true;
-                }
-
-                var result = noMatchResult;
-                var condition = this.predicate;
-
-                if (typeof condition === 'function') {
-                    condition = condition(object, context);
-                }
-
-                if (options && options.trace && this.id !== 'Anonymous_Rule') {
-                    options._trace.push({ ruleId: this.id, matched: !!condition });
-                }
-
-                if (condition) {
-                    if (typeof this.action === 'function') {
-                        result = createMatchResult(this.action(object, context));
-                    } else if (this.action instanceof Rule) {
-                        result = this.action.evaluate(object, context, options);
-                    } else if (this.action instanceof Array) {
-                        result = evaluateSequence(this.action, object, context, options);
-                    } else {
-                        result = createMatchResult(this.action);
-                    }
-                }
-
-                if (isRootCall) {
-                    result.trace = options._trace;
-                }
-
-                return result;
-            }
-        };
-    })();
-
-    var DecisionTree = function () { };
-
-    DecisionTree.prototype = (function () {
-
-        var buildPredicate = function (object) {
-            // Safe Expression Validation
-            // Strictly allowlist safe characters to prevent Remote Code Execution (RCE) via `new Function`.
-            // Blocks assignments (=), function calls (), and global scope access.
-            var safeRegex = /^[a-zA-Z0-9_.\s<>=!&|*+\-'":,]+$/;
+    class DecisionTree {
+        static buildPredicate(object) {
+            const safeRegex = /^[a-zA-Z0-9_.\s<>=!&|*+\-'":,]+$/;
             if (!safeRegex.test(object.condition)) {
-                throw new Error("UNSAFE PREDICATE DETECTED: Execution blocked for condition '" + object.condition + "'");
+                throw new Error(`UNSAFE PREDICATE DETECTED: Execution blocked for condition '${object.condition}'`);
             }
-            return new Function(object.arguments, 'return ' + object.condition);
-        };
+            return new Function(object.arguments, `return ${object.condition}`);
+        }
 
-        var resolveAction = function (action) {
-            var safeRegex = /^[a-zA-Z0-9_.\s<>=!&|*+\-'":,]+$/;
+        static resolveAction(action) {
+            const safeRegex = /^[a-zA-Z0-9_.\s<>=!&|*+\-'":,]+$/;
             if (!safeRegex.test(action.func)) {
-                throw new Error("UNSAFE ACTION DETECTED: Execution blocked for action '" + action.func + "'");
+                throw new Error(`UNSAFE ACTION DETECTED: Execution blocked for action '${action.func}'`);
             }
 
             if (action.arguments) {
-                return new Function(action.arguments, 'return ' + action.func);
+                return new Function(action.arguments, `return ${action.func}`);
             } else {
-                return new Function('x', 'return ' + action.func + '(x)');
+                return new Function('x', `return ${action.func}(x)`);
             }
-        };
+        }
 
-        var buildRule = function (model) {
-            var action = model.result;
+        static buildRule(model) {
+            let action = model.result;
             
             if (action && action.func) {
-                action = resolveAction(action);
+                action = DecisionTree.resolveAction(action);
             } else if (action && action.cases) {
-                action = (new DecisionTree()).build(action);
+                action = new DecisionTree().build(action);
             }
 
-            var predicate = model.func ? buildPredicate(model.func) : true;
+            const predicate = model.func ? DecisionTree.buildPredicate(model.func) : true;
             return new Rule(predicate, action, model.cont, model.id);
-        };
+        }
 
-        var buildModel = function (model) {
-            var rules = [];
-            var ruleModels = model.cases || [];
+        static buildModel(model) {
+            const rules = [];
+            const ruleModels = model.cases || [];
             
-            // Feature: Rule Salience (Priority Weighting)
-            // Sort rules by priority in descending order (highest priority executes first)
-            ruleModels.sort(function(a, b) {
-                return (b.priority || 0) - (a.priority || 0);
-            });
+            ruleModels.sort((a, b) => (b.priority || 0) - (a.priority || 0));
             
-            var length = ruleModels.length;
-
-            for (var i = 0; i < length; i++) {
-                rules.push(buildRule(ruleModels[i]));
+            for (let i = 0; i < ruleModels.length; i++) {
+                rules.push(DecisionTree.buildRule(ruleModels[i]));
             }
 
             return rules;
-        };
+        }
 
-        return {
-            build: function (model) {
-                if (typeof model === 'string') {
-                    model = JSON.parse(model);
-                }
-
-                return new Rule(true, buildModel(model));
+        build(model) {
+            let parsedModel = model;
+            if (typeof parsedModel === 'string') {
+                parsedModel = JSON.parse(parsedModel);
             }
-        };
-    })();
+
+            return new Rule(true, DecisionTree.buildModel(parsedModel));
+        }
+    }
 
     return {
-        Rule: Rule,
-        DecisionTree: DecisionTree,
-        // Expose original names for backwards compatibility
+        Rule,
+        DecisionTree,
         Case: Rule,
         dtree: DecisionTree
     };
