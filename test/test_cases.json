@@ -1,0 +1,236 @@
+[
+    {
+        "name": "should evaluate a simple primitive predicate and action",
+        "suite": "Rule",
+        "rule": { "predicate": true, "action": "success" },
+        "input": {},
+        "expectedMatch": true,
+        "expectedResult": "success"
+    },
+    {
+        "name": "should fail evaluation on false predicate",
+        "suite": "Rule",
+        "rule": { "predicate": false, "action": "success" },
+        "input": {},
+        "expectedMatch": false
+    },
+    {
+        "name": "should support function as predicate (match)",
+        "suite": "Rule",
+        "rule": { "predicateFunc": "return obj.val > 5;", "action": "success" },
+        "input": {"val": 6},
+        "expectedMatch": true
+    },
+    {
+        "name": "should support function as predicate (no match)",
+        "suite": "Rule",
+        "rule": { "predicateFunc": "return obj.val > 5;", "action": "success" },
+        "input": {"val": 4},
+        "expectedMatch": false
+    },
+    {
+        "name": "should support function as action",
+        "suite": "Rule",
+        "rule": { "predicate": true, "actionFunc": "return obj.val * 2;" },
+        "input": {"val": 5},
+        "expectedResult": 10
+    },
+    {
+        "name": "should support Rule as action (nested)",
+        "suite": "Rule",
+        "rule": { "predicate": true, "actionRule": { "predicate": true, "action": "nested_success" } },
+        "input": {},
+        "expectedMatch": true,
+        "expectedResult": "nested_success"
+    },
+    {
+        "name": "should evaluate a sequence of rules",
+        "suite": "Rule",
+        "rule": { 
+            "predicate": true, 
+            "actionRules": [
+                { "predicate": true, "action": {"val": 1}, "continuous": true },
+                { "predicate": true, "action": {"val": 2}, "continuous": false },
+                { "predicate": true, "action": {"val": 3}, "continuous": true }
+            ]
+        },
+        "input": {},
+        "expectedMatch": true,
+        "expectedResult": {"val": 2}
+    },
+    {
+        "name": "should continue sequence if a rule does not match",
+        "suite": "Rule",
+        "rule": { 
+            "predicate": true, 
+            "actionRules": [
+                { "predicate": false, "action": {"val": 1}, "continuous": true },
+                { "predicate": true, "action": {"val": 2}, "continuous": false }
+            ]
+        },
+        "input": {},
+        "expectedMatch": true,
+        "expectedResult": {"val": 2}
+    },
+    {
+        "name": "should throw an error if an array action contains non-Rules",
+        "suite": "Rule",
+        "rule": {
+            "predicate": true,
+            "actionRules": [
+                { "predicate": true, "action": 1, "continuous": true },
+                "not_a_rule"
+            ]
+        },
+        "input": {},
+        "expectedError": "Array of Rule expected"
+    },
+    {
+        "name": "should track trace if option is provided",
+        "suite": "Rule",
+        "rule": {
+            "predicate": true,
+            "actionRules": [
+                { "predicate": true, "action": "res", "continuous": false, "ruleId": "rule1" }
+            ],
+            "continuous": false,
+            "ruleId": "root"
+        },
+        "options": { "trace": true },
+        "input": {},
+        "expectedTrace": [
+            { "ruleId": "root", "matched": true },
+            { "ruleId": "rule1", "matched": true }
+        ]
+    },
+    {
+        "name": "should handle anonymous rules in trace",
+        "suite": "Rule",
+        "rule": {
+            "predicate": true,
+            "action": "res"
+        },
+        "options": { "trace": true },
+        "input": {},
+        "expectedTrace": []
+    },
+    {
+        "name": "should not trace if trace option is false",
+        "suite": "Rule",
+        "rule": {
+            "predicate": true,
+            "action": "success"
+        },
+        "options": { "trace": false },
+        "input": {},
+        "expectedTraceUndefined": true
+    },
+    {
+        "name": "should parse a string JSON model",
+        "suite": "DecisionTree",
+        "model": "{\"cases\": [{\"func\": {\"arguments\": \"x\", \"condition\": \"x > 5\"}, \"result\": {\"arguments\": \"x\", \"func\": \"x * 2\"}}]}",
+        "input": 10,
+        "expectedResult": 20
+    },
+    {
+        "name": "should prioritize rules based on salience",
+        "suite": "DecisionTree",
+        "model": {
+            "cases": [
+                { "id": "low", "priority": 10, "result": { "arguments": "x", "func": "'low'" } },
+                { "id": "high", "priority": 100, "result": { "arguments": "x", "func": "'high'" } },
+                { "id": "none", "result": { "arguments": "x", "func": "'none'" } }
+            ]
+        },
+        "input": {},
+        "expectedResult": "high"
+    },
+    {
+        "name": "should prioritize rules based on salience with zero and negative priorities",
+        "suite": "DecisionTree",
+        "model": {
+            "cases": [
+                { "id": "zero", "priority": 0, "result": { "arguments": "x", "func": "'zero'" } },
+                { "id": "negative", "priority": -10, "result": { "arguments": "x", "func": "'neg'" } }
+            ]
+        },
+        "input": {},
+        "expectedResult": "zero"
+    },
+    {
+        "name": "should block unsafe predicate conditions",
+        "suite": "DecisionTree",
+        "model": {
+            "cases": [
+                { "func": { "arguments": "x", "condition": "console.log(x)" }, "result": { "arguments": "x", "func": "'fail'" } }
+            ]
+        },
+        "input": {},
+        "expectedError": "UNSAFE PREDICATE DETECTED"
+    },
+    {
+        "name": "should block unsafe action functions",
+        "suite": "DecisionTree",
+        "model": {
+            "cases": [
+                { "result": { "func": "console.log('x')" } }
+            ]
+        },
+        "input": {},
+        "expectedError": "UNSAFE ACTION DETECTED"
+    },
+    {
+        "name": "should handle actions without arguments implicitly",
+        "suite": "DecisionTree",
+        "model": {
+            "cases": [
+                { "result": { "func": "Math.abs" } }
+            ]
+        },
+        "input": -5,
+        "expectedResult": 5
+    },
+    {
+        "name": "should recursively build cases",
+        "suite": "DecisionTree",
+        "model": {
+            "cases": [
+                {
+                    "func": { "arguments": "x", "condition": "x > 0" },
+                    "result": {
+                        "cases": [
+                            { "result": { "arguments": "x", "func": "'positive'" } }
+                        ]
+                    }
+                }
+            ]
+        },
+        "input": 5,
+        "expectedResult": "positive"
+    },
+    {
+        "name": "should build rule if no predicate func is provided (defaults to true)",
+        "suite": "DecisionTree",
+        "model": {
+            "cases": [
+                { "result": { "arguments": "x", "func": "'always'" } }
+            ]
+        },
+        "input": 1,
+        "expectedResult": "always"
+    },
+    {
+        "name": "should handle null model properly",
+        "suite": "DecisionTree",
+        "model": {},
+        "input": 1,
+        "expectedMatch": false
+    },
+    {
+        "name": "should build rule if action has no func or cases",
+        "suite": "DecisionTree",
+        "model": { "cases": [ { "result": { "other": "thing" } } ] },
+        "input": 1,
+        "expectedResult": { "other": "thing" }
+    }
+]
