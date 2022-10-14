@@ -232,5 +232,68 @@
         "model": { "cases": [ { "result": { "other": "thing" } } ] },
         "input": 1,
         "expectedResult": { "other": "thing" }
+    },
+    {
+        "name": "should handle empty array action (no actions to execute)",
+        "suite": "Rule",
+        "rule": {
+            "predicate": true,
+            "actionRules": []
+        },
+        "input": {},
+        "expectedMatch": false
+    },
+    {
+        "name": "should handle deeply nested continuous rules",
+        "suite": "Rule",
+        "rule": { 
+            "predicate": true, 
+            "actionRules": [
+                { 
+                    "predicate": true, 
+                    "continuous": true,
+                    "actionRule": { "predicate": true, "action": "deep1" } 
+                },
+                { "predicate": true, "action": "deep2", "continuous": false }
+            ]
+        },
+        "input": {},
+        "expectedMatch": true,
+        "expectedResult": "deep2"
+    },
+    {
+        "name": "should fallback to lower priority if higher priority does not match",
+        "suite": "DecisionTree",
+        "model": {
+            "cases": [
+                { "id": "high_fail", "priority": 100, "func": { "arguments": "x", "condition": "x < 0" }, "result": { "arguments": "x", "func": "'high'" } },
+                { "id": "low_pass", "priority": 10, "func": { "arguments": "x", "condition": "x > 0" }, "result": { "arguments": "x", "func": "'low'" } }
+            ]
+        },
+        "input": 5,
+        "expectedResult": "low"
+    },
+    {
+        "name": "should handle case with identical priorities (order preserved)",
+        "suite": "DecisionTree",
+        "model": {
+            "cases": [
+                { "id": "first", "priority": 10, "result": { "arguments": "x", "func": "'first'" } },
+                { "id": "second", "priority": 10, "result": { "arguments": "x", "func": "'second'" } }
+            ]
+        },
+        "input": 5,
+        "expectedResult": "first"
+    },
+    {
+        "name": "should handle string-only result without cases",
+        "suite": "DecisionTree",
+        "model": {
+            "cases": [
+                { "result": "direct_string_result" }
+            ]
+        },
+        "input": 5,
+        "expectedResult": "direct_string_result"
     }
 ]
