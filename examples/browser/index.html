@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>dtreejs — browser (UMD) example</title>
+    <style>
+      body { font: 15px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem; }
+      pre { background: #f4f4f5; padding: 1rem; border-radius: 6px; overflow-x: auto; }
+    </style>
+  </head>
+  <body>
+    <h1>dtreejs in the browser</h1>
+    <p>Loaded from the UMD bundle via a plain <code>&lt;script&gt;</code> tag. Open the console.</p>
+    <pre id="output">Evaluating…</pre>
+
+    <!-- In a real page, load from a CDN, e.g.
+         https://unpkg.com/dtreejs/dist/dtreejs.umd.min.js -->
+    <script src="../../dist/dtreejs.umd.min.js"></script>
+    <script>
+      var engine = new dtreejs.DecisionTree().build({
+        cases: [
+          { func: { arguments: 'c', condition: 'c.age < 25' }, result: { arguments: 'c', func: 'c.premium * 1.5' } },
+          { result: { arguments: 'c', func: 'c.premium' } }
+        ]
+      });
+
+      var profiles = [
+        { name: 'young', age: 20, premium: 100 },
+        { name: 'adult', age: 40, premium: 100 }
+      ];
+
+      var lines = profiles.map(function (p) {
+        return p.name + ' => $' + engine.evaluate(p).result;
+      });
+
+      document.getElementById('output').textContent = lines.join('\n');
+      profiles.forEach(function (p) {
+        console.log(p.name, engine.evaluate(p).result);
+      });
+    </script>
+  </body>
+</html>

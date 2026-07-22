@@ -1,0 +1,29 @@
+# Source of truth for what ships is the package.json "files" field; this is a
+# defensive backstop so development artefacts never end up in the tarball.
+
+# Tooling / config
+tsconfig*.json
+tslint.json
+jest.config.js
+rollup.config.js
+.prettierrc.json
+.prettierignore
+.editorconfig
+.travis.yml
+commitlint.config.js
+
+# Tests, examples, docs, benchmarks
+test/
+examples/
+benchmark/
+docs/
+coverage/
+
+# Sourcemaps (keep the tarball lean)
+*.map
+
+# Misc
+.github/
+.vscode/
+.idea/
+*.log
