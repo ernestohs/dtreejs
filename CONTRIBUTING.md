@@ -43,8 +43,25 @@ fix(decision-tree): preserve declared order for equal priorities
 docs(readme): clarify the helper allowlist
 ```
 
-`commitlint` validates messages on commit, and releases/changelogs are generated
-with `standard-version`.
+`commitlint` validates messages on commit. The type determines the automatic
+version bump described below, so use `feat` for user-visible additions and add
+a `BREAKING CHANGE:` footer for anything backwards-incompatible — anything else
+(`fix`, `refactor`, `chore`, `docs`, ...) is treated as a patch-level change.
+
+## Branches and releases
+
+| Branch      | Purpose                          | Version format                          |
+| ----------- | --------------------------------- | ---------------------------------------- |
+| `dev`       | Integration branch for merged PRs | `${major}.${minor}.${patch}-${gitHash}` (preview only, not published) |
+| `candidate` | Staging for an upcoming release   | `${major}.${minor}.${patch}-rc${buildCount}` (tagged + GitHub prerelease) |
+| `master`    | Shipped releases                  | `${major}.${minor}.${patch}` (tagged, npm-published, GitHub release) |
+
+`major.minor.patch` is never bumped by hand — CI derives it from Conventional
+Commits made since the last stable (`vX.Y.Z`) tag: any `BREAKING CHANGE` note
+bumps major, else any `feat` commit bumps minor, else patch. Promote a release
+by merging `dev` → `candidate` → `master`; each merge re-runs this computation
+and moves the version forward through its channel. Release notes on `candidate`
+and `master` include the version details and a fresh benchmark run.
 
 ## Reporting security issues
 

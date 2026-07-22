@@ -1,0 +1,74 @@
+name: Release candidate
+
+on:
+  push:
+    branches: [candidate]
+
+permissions:
+  contents: write
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  candidate:
+    name: Tag and publish release candidate
+    needs: ci
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build
+
+      - name: Run benchmark
+        run: npm run benchmark | tee benchmark-results.txt
+
+      - name: Compute release candidate version
+        id: version
+        run: |
+          VERSION=$(node scripts/release/print-rc-version.js)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Tag release candidate
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag "v${{ steps.version.outputs.version }}"
+          git push origin "v${{ steps.version.outputs.version }}"
+
+      - name: Build release notes
+        run: |
+          {
+            echo "## Version details"
+            echo
+            echo "- **Version:** \`${{ steps.version.outputs.version }}\`"
+            echo "- **Channel:** release candidate"
+            echo "- **Commit:** \`${{ github.sha }}\`"
+            echo
+            echo "## Benchmarks"
+            echo
+            echo '```'
+            cat benchmark-results.txt
+            echo '```'
+          } > release-notes.md
+
+      - name: Zip dist
+        run: (cd dist && zip -rq "../dtreejs-${{ steps.version.outputs.version }}.zip" .)
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${{ steps.version.outputs.version }}" \
+            --prerelease \
+            --title "v${{ steps.version.outputs.version }}" \
+            --notes-file release-notes.md \
+            "dtreejs-${{ steps.version.outputs.version }}.zip"

@@ -51,6 +51,8 @@
     "example": "ts-node --project tsconfig.examples.json examples/insurance-premium.ts",
     "coverage:report": "coveralls < coverage/lcov.info",
     "release": "standard-version",
+    "version:dev": "node scripts/release/print-dev-version.js",
+    "version:rc": "node scripts/release/print-rc-version.js",
     "prepublishOnly": "npm run lint && npm test && npm run build"
   },
   "husky": {
@@ -76,6 +78,8 @@
     "@commitlint/config-conventional": "^7.3.1",
     "@types/jest": "^23.3.13",
     "@types/node": "^10.12.18",
+    "conventional-changelog-angular": "^1.6.6",
+    "conventional-commits-parser": "^2.1.7",
     "coveralls": "^3.0.2",
     "husky": "^1.3.1",
     "jest": "^23.6.0",
@@ -85,6 +89,7 @@
     "rollup": "^1.1.0",
     "rollup-plugin-terser": "^4.0.2",
     "rollup-plugin-typescript2": "^0.19.2",
+    "semver": "^6.0.0",
     "standard-version": "^4.4.0",
     "ts-jest": "^23.10.5",
     "ts-node": "^7.0.1",
