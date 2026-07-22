@@ -1,0 +1,77 @@
+name: Release
+
+on:
+  push:
+    branches: [master]
+
+permissions:
+  contents: write
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    name: Cut stable release
+    needs: ci
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          registry-url: 'https://registry.npmjs.org'
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build
+
+      - name: Run benchmark
+        run: npm run benchmark | tee benchmark-results.txt
+
+      - name: Prepare release (bump version, changelog, notes)
+        id: prepare
+        run: |
+          VERSION=$(node scripts/release/prepare-release.js)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Append benchmarks to release notes
+        run: |
+          {
+            echo
+            echo "## Benchmarks"
+            echo
+            echo '```'
+            cat benchmark-results.txt
+            echo '```'
+          } >> release-notes.md
+
+      - name: Commit version bump and tag
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add package.json CHANGELOG.md
+          git commit -m "chore(release): ${{ steps.prepare.outputs.version }} [skip ci]"
+          git tag "v${{ steps.prepare.outputs.version }}"
+          git push origin HEAD:master
+          git push origin "v${{ steps.prepare.outputs.version }}"
+
+      - name: Zip dist
+        run: (cd dist && zip -rq "../dtreejs-${{ steps.prepare.outputs.version }}.zip" .)
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${{ steps.prepare.outputs.version }}" \
+            --title "v${{ steps.prepare.outputs.version }}" \
+            --notes-file release-notes.md \
+            "dtreejs-${{ steps.prepare.outputs.version }}.zip"
+
+      - name: Publish to npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --access public

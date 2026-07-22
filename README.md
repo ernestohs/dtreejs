@@ -1,6 +1,6 @@
 # dtreejs
 
-[![Build Status](https://travis-ci.org/ernestohs/dtreejs.svg?branch=master)](https://travis-ci.org/ernestohs/dtreejs)
+[![CI](https://github.com/ernestohs/dtreejs/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/ernestohs/dtreejs/actions/workflows/ci.yml)
 [![Coverage Status](https://coveralls.io/repos/github/ernestohs/dtreejs/badge.svg?branch=master)](https://coveralls.io/github/ernestohs/dtreejs?branch=master)
 [![npm version](https://img.shields.io/npm/v/dtreejs.svg)](https://www.npmjs.com/package/dtreejs)
 [![TypeScript](https://img.shields.io/badge/%3C%2F%3E-TypeScript-blue.svg)](https://www.typescriptlang.org/)

@@ -1,0 +1,31 @@
+name: Dev build
+
+on:
+  push:
+    branches: [dev]
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  version:
+    name: Compute dev version
+    needs: ci
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: npm
+
+      - run: npm ci
+
+      - name: Compute and report version
+        run: |
+          VERSION=$(node scripts/release/print-dev-version.js)
+          echo "### Dev build" >> "$GITHUB_STEP_SUMMARY"
+          echo "Version: \`$VERSION\`" >> "$GITHUB_STEP_SUMMARY"
