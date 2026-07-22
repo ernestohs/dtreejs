@@ -1,0 +1,17 @@
+{
+  "defaultSeverity": "error",
+  "extends": ["tslint:recommended", "tslint-config-prettier"],
+  "rules": {
+    "interface-name": [true, "never-prefix"],
+    "member-ordering": false,
+    "no-any": false,
+    "no-bitwise": false,
+    "object-literal-sort-keys": false,
+    "ordered-imports": true,
+    "max-classes-per-file": false,
+    "no-empty": [true, "allow-empty-functions"],
+    "arrow-parens": false,
+    "no-unused-expression": true,
+    "triple-equals": [true, "allow-null-check"]
+  }
+}
